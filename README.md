@@ -13,4 +13,34 @@ Não garanto que ele vai ser o mais rápido ou mais preciso universalmente, usei
 Sobre benchmarks:
 Não é o foco, como dito, e não me surpreenderia se fosse mais lento que outras bibliotecas
 
-Eu apenas vou listar o que foi implementado
+Eu apenas vou listar o que foi implementado:
+
++ - * /
+sin cos tan
+asin acos atan
+sinh cosh
+asinh acosh atanh
+atan2
+pow nrt nrt2
+exp ln
+
+Exemplo de uso:
+
+package main
+
+import (
+	"fmt"
+
+	"precibit/PreciBit"
+)
+
+func main() {
+	fmt.Println(PreciBit.NewDecimal(1).Sin())
+}
+
+Obs:
+O NewDecimal pode usar a precisão que foi escolhida como escolhida via SetPrecision ou escolher por si mesmo, exemplo:
+NewDecimal(2)
+NewDecimal(2, 256)
+
+O padrão da biblioteca é 128 bits
