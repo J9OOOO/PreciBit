@@ -8,10 +8,7 @@ import (
 
 var precBits uint = 128
 
-//Não garanto que irá gostar das implementações...
-
 /*
-
 func main() {
 	SetPrecision(256)
 	a := NewDecimal("0.5")
@@ -20,7 +17,6 @@ func main() {
 
 	fmt.Println(a.pow(b))
 }
-
 */
 
 type Decimal struct {
@@ -32,7 +28,7 @@ func SetPrecision(p uint) {
 	precBits = p
 }
 
-func (a Decimal) add(b Decimal) Decimal {
+func (a Decimal) Add(b Decimal) Decimal {
 	f := new(big.Float).SetPrec(a.precBits)
 	f.Add(&a.valor, &b.valor)
 
@@ -42,7 +38,7 @@ func (a Decimal) add(b Decimal) Decimal {
 	}
 }
 
-func (a Decimal) sub(b Decimal) Decimal {
+func (a Decimal) Sub(b Decimal) Decimal {
 	f := new(big.Float).SetPrec(a.precBits)
 	f.Sub(&a.valor, &b.valor)
 
@@ -52,7 +48,7 @@ func (a Decimal) sub(b Decimal) Decimal {
 	}
 }
 
-func (a Decimal) mul(b Decimal) Decimal {
+func (a Decimal) Mul(b Decimal) Decimal {
 	f := new(big.Float).SetPrec(a.precBits)
 	f.Mul(&a.valor, &b.valor)
 
@@ -62,7 +58,7 @@ func (a Decimal) mul(b Decimal) Decimal {
 	}
 }
 
-func (a Decimal) div(b Decimal) Decimal {
+func (a Decimal) Div(b Decimal) Decimal {
 	f := new(big.Float).SetPrec(a.precBits)
 	f.Quo(&a.valor, &b.valor)
 
@@ -72,8 +68,20 @@ func (a Decimal) div(b Decimal) Decimal {
 	}
 }
 
-func NewDecimal(value any) Decimal {
-	f := new(big.Float).SetPrec(precBits)
+func NewDecimal(value any, precision ...any) Decimal {
+	f := new(big.Float)
+
+	var p uint
+
+	if len(precision) == 0 {
+		f = f.SetPrec(precBits)
+		p = precBits
+	} else if len(precision) == 1 {
+		p = toUint(precision[0])
+		f = f.SetPrec(p)
+	} else {
+		panic("Quantidade de argumentos inválido")
+	}
 
 	if v, ok := value.(float64); ok {
 		f.SetFloat64(v)
@@ -90,7 +98,7 @@ func NewDecimal(value any) Decimal {
 
 	return Decimal{
 		valor:    *f,
-		precBits: precBits,
+		precBits: p,
 	}
 }
 
@@ -98,7 +106,7 @@ func (a Decimal) String() string {
 	return a.valor.Text('g', -1)
 }
 
-func (a Decimal) exp() Decimal {
+func (a Decimal) Exp() Decimal {
 	if a.valor.Cmp(&ZEROBig) == 0 {
 		return getOne(a.precBits)
 	}
@@ -162,7 +170,7 @@ func (a Decimal) exp() Decimal {
 	}
 }
 
-func (a Decimal) ln() Decimal {
+func (a Decimal) Ln() Decimal {
 	if a.valor.Cmp(&ZEROBig) <= 0 {
 		panic("ln(x) para x <= 0 não é definido")
 	}
@@ -194,7 +202,7 @@ func (a Decimal) ln() Decimal {
 	tolerance = tolerance.Mul(tolerance, &TENBig)
 
 	for i := 0; ; i++ {
-		expResult := (Decimal{valor: *y, precBits: p}).exp()
+		expResult := (Decimal{valor: *y, precBits: p}).Exp()
 		expY.Set(&expResult.valor)
 
 		numerator.Sub(&a.valor, expY)
@@ -220,7 +228,7 @@ func (a Decimal) ln() Decimal {
 	}
 }
 
-func (a Decimal) sin() Decimal {
+func (a Decimal) Sin() Decimal {
 	p := a.precisionForSin()
 
 	// π com a precisão necessária
@@ -303,7 +311,7 @@ func (a Decimal) sin() Decimal {
 	}
 }
 
-func (a Decimal) cos() Decimal {
+func (a Decimal) Cos() Decimal {
 	p := a.precisionForSin()
 
 	// π com a precisão necessária
@@ -365,7 +373,7 @@ func (a Decimal) cos() Decimal {
 	}
 }
 
-func (a Decimal) tan() Decimal {
+func (a Decimal) Tan() Decimal {
 	p := a.precBits + 64
 
 	// Copia o valor para não modificar a entrada.
@@ -429,8 +437,8 @@ func (a Decimal) tan() Decimal {
 		epsilon.Sub(halfPi, x)
 
 		// tan(r) = cos(epsilon) / sin(epsilon).
-		s := (Decimal{valor: *epsilon, precBits: p}).sin()
-		c := (Decimal{valor: *epsilon, precBits: p}).cos()
+		s := (Decimal{valor: *epsilon, precBits: p}).Sin()
+		c := (Decimal{valor: *epsilon, precBits: p}).Cos()
 
 		if s.valor.Sign() == 0 {
 			panic("tan: singularidade")
@@ -441,8 +449,8 @@ func (a Decimal) tan() Decimal {
 
 	} else {
 		// Região central: sin(r) / cos(r).
-		s := (Decimal{valor: *x, precBits: p}).sin()
-		c := (Decimal{valor: *x, precBits: p}).cos()
+		s := (Decimal{valor: *x, precBits: p}).Sin()
+		c := (Decimal{valor: *x, precBits: p}).Cos()
 
 		if c.valor.Sign() == 0 {
 			panic("tan: singularidade")
@@ -476,7 +484,7 @@ func (a Decimal) precisionForSin() uint {
 	//Eu peguei isso do Decimal.js, e funciona
 }
 
-func (a Decimal) atan() Decimal {
+func (a Decimal) Atan() Decimal {
 	p := a.precBits
 
 	x := new(big.Float).SetPrec(p).Set(&a.valor)
@@ -571,7 +579,7 @@ func (a Decimal) atan() Decimal {
 	}
 }
 
-func (a Decimal) asin() Decimal {
+func (a Decimal) Asin() Decimal {
 	p := a.precBits
 
 	x := new(big.Float).SetPrec(p).Set(&a.valor)
@@ -642,27 +650,27 @@ func (a Decimal) asin() Decimal {
 	result := (Decimal{
 		valor:    *argument,
 		precBits: p,
-	}).atan()
+	}).Atan()
 
 	result.valor.Mul(&result.valor, &TWOBig)
 
 	return result
 }
 
-func (a Decimal) acos() Decimal {
+func (a Decimal) Acos() Decimal {
 	p := a.precBits
 
 	halfPi := NewDecimal(PI)
 	halfPi.valor.SetPrec(p)
 	halfPi.valor.Quo(&halfPi.valor, new(big.Float).SetPrec(p).SetInt64(2))
 
-	result := a.asin()
+	result := a.Asin()
 	result.valor.Sub(&halfPi.valor, &result.valor)
 
 	return result
 }
 
-func (a Decimal) pow(b Decimal) Decimal {
+func (a Decimal) Pow(b Decimal) Decimal {
 	p := a.precBits
 
 	// x^y = exp(y * ln(x))
@@ -678,7 +686,7 @@ func (a Decimal) pow(b Decimal) Decimal {
 		if !b.isInteger() {
 			panic("pow: base negativa com expoente não-inteiro é indefinido (use nrt para raízes)")
 		}
-		log := a.mul(MINUS_ONE).ln()
+		log := a.Mul(MINUS_ONE).Ln()
 
 		exponent := new(big.Float).SetPrec(p)
 		exponent.Mul(&log.valor, &b.valor)
@@ -686,16 +694,16 @@ func (a Decimal) pow(b Decimal) Decimal {
 		result := (Decimal{
 			valor:    *exponent,
 			precBits: p,
-		}).exp()
+		}).Exp()
 
 		//(-a) ** n
 		if b.isImpar() {
-			return result.mul(MINUS_ONE)
+			return result.Mul(MINUS_ONE)
 		}
 		return result
 	}
 
-	log := a.ln()
+	log := a.Ln()
 
 	exponent := new(big.Float).SetPrec(p)
 	exponent.Mul(&log.valor, &b.valor)
@@ -703,33 +711,33 @@ func (a Decimal) pow(b Decimal) Decimal {
 	result := (Decimal{
 		valor:    *exponent,
 		precBits: p,
-	}).exp()
+	}).Exp()
 
 	return result
 }
 
-func (a Decimal) sinh() Decimal {
+func (a Decimal) Sinh() Decimal {
 	if a.valor.Cmp(&ZEROBig) == 0 {
 		return getZero(a.precBits)
 	}
 
 	positive := a.expm1()
-	negative := a.mul(MINUS_ONE).expm1()
+	negative := a.Mul(MINUS_ONE).expm1()
 
-	return positive.sub(negative).div(TWO)
+	return positive.Sub(negative).Div(TWO)
 }
 
-func (a Decimal) cosh() Decimal {
+func (a Decimal) Cosh() Decimal {
 	if a.valor.Cmp(&ONEBig) == 0 {
 		return getOne(a.precBits)
 	}
 	positive := a.expm1()
-	negative := a.mul(MINUS_ONE).expm1()
+	negative := a.Mul(MINUS_ONE).expm1()
 
-	return positive.add(negative).div(TWO).add(ONE)
+	return positive.Add(negative).Div(TWO).Add(ONE)
 }
 
-func (a Decimal) asinh() Decimal {
+func (a Decimal) Asinh() Decimal {
 	p := a.precBits
 
 	if a.valor.Sign() == 0 {
@@ -764,7 +772,7 @@ func (a Decimal) asinh() Decimal {
 	lnResult := Decimal{
 		valor:    *result,
 		precBits: internalPrec,
-	}.ln()
+	}.Ln()
 
 	lnResult.valor.SetPrec(p)
 	lnResult.precBits = p
@@ -772,7 +780,7 @@ func (a Decimal) asinh() Decimal {
 	return lnResult
 }
 
-func (a Decimal) acosh() Decimal {
+func (a Decimal) Acosh() Decimal {
 	p := a.precBits
 
 	one := getOne(p)
@@ -801,7 +809,7 @@ func (a Decimal) acosh() Decimal {
 	lnResult := Decimal{
 		valor:    *result,
 		precBits: p,
-	}.ln()
+	}.Ln()
 
 	lnResult.valor.SetPrec(p)
 	lnResult.precBits = p
@@ -809,7 +817,7 @@ func (a Decimal) acosh() Decimal {
 	return lnResult
 }
 
-func (a Decimal) atanh() Decimal {
+func (a Decimal) Atanh() Decimal {
 	p := a.precBits
 
 	if a.valor.Sign() == 0 {
@@ -824,20 +832,20 @@ func (a Decimal) atanh() Decimal {
 		panic("atanh: domain error")
 	}
 
-	numerator := a.mul(TWO)
-	denominator := one.sub(a)
+	numerator := a.Mul(TWO)
+	denominator := one.Sub(a)
 
-	fraction := numerator.div(denominator)
-	result := one.add(fraction).ln()
+	fraction := numerator.Div(denominator)
+	result := one.Add(fraction).Ln()
 
-	return result.div(TWO)
+	return result.Div(TWO)
 }
 
-func (a Decimal) atan2(x Decimal) Decimal {
+func (a Decimal) Atan2(x Decimal) Decimal {
 	p := a.precBits
 
 	pi := NewDecimal(PI)
-	halfPi := pi.div(TWO)
+	halfPi := pi.Div(TWO)
 
 	// x = 0
 	if x.valor.Sign() == 0 {
@@ -849,25 +857,25 @@ func (a Decimal) atan2(x Decimal) Decimal {
 			return halfPi
 		}
 
-		return halfPi.mul(MINUS_ONE)
+		return halfPi.Mul(MINUS_ONE)
 	}
 
 	// x > 0
 	if x.valor.Sign() > 0 {
-		return a.div(x).atan()
+		return a.Div(x).Atan()
 	}
 
 	// x < 0
-	angle := a.div(x).atan()
+	angle := a.Div(x).Atan()
 
 	if a.valor.Sign() >= 0 {
-		return angle.add(pi)
+		return angle.Add(pi)
 	}
 
-	return angle.sub(pi)
+	return angle.Sub(pi)
 }
 
-func (a Decimal) nrt2(b Decimal, c Decimal) Decimal {
+func (a Decimal) Nrt2(b Decimal, c Decimal) Decimal {
 	if a.valor.Cmp(&ONEBig) == 0 {
 		return getOne(a.precBits)
 	}
@@ -908,17 +916,17 @@ func (a Decimal) nrt2(b Decimal, c Decimal) Decimal {
 
 	// Calcula a magnitude.
 	if negative {
-		a = a.mul(MINUS_ONE)
+		a = a.Mul(MINUS_ONE)
 	}
 
 	numDec := Decimal{valor: *new(big.Float).SetPrec(a.precBits).SetInt(numerator), precBits: a.precBits}
 	denDec := Decimal{valor: *new(big.Float).SetPrec(a.precBits).SetInt(denominator), precBits: a.precBits}
 
-	result := a.ln().mul(numDec).div(denDec).exp()
+	result := a.Ln().Mul(numDec).Div(denDec).Exp()
 
 	// O sinal depende da paridade do numerador reduzido.
 	if negative && new(big.Int).Abs(numerator).Bit(0) == 1 {
-		return result.mul(MINUS_ONE)
+		return result.Mul(MINUS_ONE)
 	}
 
 	return result
@@ -948,7 +956,7 @@ func (a Decimal) expm1() Decimal {
 	result := Decimal{
 		valor:    *x,
 		precBits: internalPrec,
-	}.exp().sub(getOne(internalPrec))
+	}.Exp().Sub(getOne(internalPrec))
 
 	result.valor.SetPrec(p)
 	result.precBits = p
@@ -956,8 +964,8 @@ func (a Decimal) expm1() Decimal {
 	return result
 }
 
-func (a Decimal) nrt(b Decimal) Decimal {
-	return a.nrt2(getOne(a.precBits), b)
+func (a Decimal) Nrt(b Decimal) Decimal {
+	return a.Nrt2(getOne(a.precBits), b)
 }
 
 func (a Decimal) isInteger() bool {
@@ -999,6 +1007,20 @@ func getZero(bits uint) Decimal {
 	return Decimal{
 		valor:    *new(big.Float).SetPrec(bits).SetInt64(0),
 		precBits: bits,
+	}
+}
+
+func toUint(v any) uint {
+	switch n := v.(type) {
+	case int:
+		if n < 0 {
+			panic("precision cannot be negative")
+		}
+		return uint(n)
+	case uint:
+		return n
+	default:
+		panic("invalid precision type")
 	}
 }
 
