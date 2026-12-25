@@ -15,7 +15,7 @@ Não é o foco, como dito, e não me surpreenderia se fosse mais lento que outra
 
 Eu apenas vou listar o que foi implementado:
 
-`+ - * /`
+add sub mul div
 sin cos tan
 asin acos atan
 sinh cosh
@@ -26,21 +26,28 @@ exp ln
 
 Exemplo de uso:
 
-`package main
+package main
 
 import (
 	"fmt"
-
 	"precibit/PreciBit"
 )
 
 func main() {
 	fmt.Println(PreciBit.NewDecimal(1).Sin())
-}`
+}
 
 Obs:
 O NewDecimal pode usar a precisão que foi escolhida como escolhida via SetPrecision ou escolher por si mesmo, exemplo:
 NewDecimal(2)
 NewDecimal(2, 256)
 
+Para a conversão de BigFloat, usa sua precisão caso for omitida
+
 O padrão da biblioteca é 128 bits
+
+nrt2 = a ** (b/c)
+nrt = a ** (1/c)
+
+O pow para a < 0 e b fracionário dá erro, use o nrt2 caso precisar
+0 ** 0 gera erro
