@@ -26,7 +26,7 @@ exp ln
 
 Exemplo de uso:
 
-package main
+`package main
 
 import (
 	"fmt"
@@ -36,7 +36,7 @@ import (
 
 func main() {
 	fmt.Println(PreciBit.NewDecimal(1).Sin())
-}
+}`
 
 Obs:
 O NewDecimal pode usar a precisão que foi escolhida como escolhida via SetPrecision ou escolher por si mesmo, exemplo:
