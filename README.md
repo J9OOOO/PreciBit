@@ -15,7 +15,7 @@ Não é o foco, como dito, e não me surpreenderia se fosse mais lento que outra
 
 Eu apenas vou listar o que foi implementado:
 
-+ - * /
+`+ - * /`
 sin cos tan
 asin acos atan
 sinh cosh
