@@ -74,25 +74,32 @@ func NewDecimal(value any, precision ...any) Decimal {
 	var p uint
 
 	if len(precision) == 0 {
-		f = f.SetPrec(precBits)
 		p = precBits
 	} else if len(precision) == 1 {
 		p = toUint(precision[0])
-		f = f.SetPrec(p)
 	} else {
 		panic("Quantidade de argumentos inválido")
 	}
 
-	if v, ok := value.(float64); ok {
+	f.SetPrec(p)
+
+	switch v := value.(type) {
+	case float64:
 		f.SetFloat64(v)
-	} else if v, ok := value.(string); ok {
+	case string:
 		_, _, err := f.Parse(v, 10)
 		if err != nil {
 			panic(err)
 		}
-	} else if v, ok := value.(int); ok {
+	case int:
 		f.SetInt64(int64(v))
-	} else {
+	case *big.Float:
+		if len(precision) != 1 {
+			p = v.Prec()
+			f.SetPrec(p)
+		}
+		f.Set(v)
+	default:
 		panic("tipo não suportado")
 	}
 
@@ -232,14 +239,10 @@ func (a Decimal) Sin() Decimal {
 	p := a.precisionForSin()
 
 	// π com a precisão necessária
-	pi := new(big.Float).SetPrec(p)
-	pi.Parse(PI, 10)
+	pi := getPi(p)
 
-	halfPi := new(big.Float).SetPrec(p)
-	halfPi.Quo(pi, new(big.Float).SetPrec(p).SetInt64(2))
-
-	twoPi := new(big.Float).SetPrec(p)
-	twoPi.Mul(pi, new(big.Float).SetPrec(p).SetInt64(2))
+	//twoPi := new(big.Float).SetPrec(p)
+	//twoPi.Mul(pi, new(big.Float).SetPrec(p).SetInt64(2))
 
 	// Redução do argumento
 	x := new(big.Float).SetPrec(p).Set(&a.valor)
@@ -255,7 +258,9 @@ func (a Decimal) Sin() Decimal {
 	frac := new(big.Float).SetPrec(p)
 	frac.Sub(q, new(big.Float).SetPrec(p).SetInt(qInt))
 
-	half := new(big.Float).SetPrec(p).SetFloat64(0.5)
+	half := new(big.Float).SetPrec(p)
+	half.SetMantExp(&ONEBig, -int(1))
+
 	if frac.Cmp(half) >= 0 {
 		qInt.Add(qInt, big.NewInt(1))
 	}
@@ -265,6 +270,9 @@ func (a Decimal) Sin() Decimal {
 	offset.Mul(offset, pi)
 
 	x.Sub(x, offset)
+
+	//Eu transcendi a matéria ao evitar só UMA (DUAS) alocação(es)
+	offset.SetMantExp(&ONEBig, -int(p+1)) // offset = 2^{-(p+1)} = tol
 
 	// Série de Taylor
 	sum := new(big.Float).SetPrec(p).Set(x)
@@ -281,6 +289,7 @@ func (a Decimal) Sin() Decimal {
 	//Aproximadamente 1121 bits de precisão no máximo, o cálculo é por:
 	//floor(log2((2k + 1)! - (2k + 1) * log2(pi / 2))
 	//Para k = 100
+	//Por segurança, eu não vou tirar esse limite, mas depois eu tiro se ficar mais confiável
 
 	for n := int64(1); n < IterationMax; n++ {
 		numerator.Mul(term, xSquared)
@@ -292,8 +301,10 @@ func (a Decimal) Sin() Decimal {
 
 		next.Add(sum, term)
 
-		if next.Cmp(sum) == 0 {
-			//fmt.Println("Termos totais:", n)
+		//offset = tol
+		//Se o próximo termo não vai impactar em nada no resultado ele só para
+		if half.Abs(term).Cmp(offset) <= 0 {
+			fmt.Println("Termos totais:", n)
 			break
 		}
 
@@ -315,8 +326,7 @@ func (a Decimal) Cos() Decimal {
 	p := a.precisionForSin()
 
 	// π com a precisão necessária
-	pi := new(big.Float).SetPrec(p)
-	pi.Parse(PI, 10)
+	pi := getPi(p)
 
 	halfPi := new(big.Float).SetPrec(p)
 	halfPi.Quo(pi, new(big.Float).SetPrec(p).SetInt64(2))
@@ -382,11 +392,8 @@ func (a Decimal) Tan() Decimal {
 	negative := x.Sign() < 0
 	x.Abs(x)
 
-	piDecimal := NewDecimal(PI)
-
 	// π e π/2.
-	pi := new(big.Float).SetPrec(p)
-	pi.Set(&piDecimal.valor)
+	pi := getPi(p)
 
 	halfPi := new(big.Float).SetPrec(p)
 	halfPi.Quo(pi, new(big.Float).SetPrec(p).SetInt64(2))
@@ -602,7 +609,7 @@ func (a Decimal) Asin() Decimal {
 
 	// asin(1) = pi/2
 	if x.Cmp(&ONEBig) == 0 {
-		pi := NewDecimal(PI)
+		pi := NewDecimal(PI, p)
 		result := new(big.Float).SetPrec(p)
 		result.Quo(&pi.valor, &TWOBig)
 
@@ -615,7 +622,7 @@ func (a Decimal) Asin() Decimal {
 	// asin(-1) = -pi/2
 	//minusOne := new(big.Float).SetPrec(p).SetInt64(-1)
 	if x.Cmp(&MINUS_ONEBig) == 0 {
-		pi := NewDecimal(PI)
+		pi := NewDecimal(PI, p)
 		result := new(big.Float).SetPrec(p)
 		result.Quo(&pi.valor, &TWOBig)
 		result.Neg(result)
@@ -1022,6 +1029,16 @@ func toUint(v any) uint {
 	default:
 		panic("invalid precision type")
 	}
+}
+
+var pi = new(big.Float).SetPrec(6803)
+
+func init() {
+	pi.Parse(PI, 10)
+}
+
+func getPi(p uint) *big.Float {
+	return new(big.Float).SetPrec(p).Set(pi)
 }
 
 // Pi (2048 resenhaxxx)
